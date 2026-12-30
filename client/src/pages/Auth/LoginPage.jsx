@@ -5,6 +5,7 @@ import { API_SERVER_URL } from "../../api/api.js";
 import { useAuth } from '../../context/AuthContext.jsx';
 import { toast } from "sonner";
 import AuthLayout from "../../components/layout/AuthLayout.jsx";
+import GoogleButton from "../../components/GoogleButton.jsx";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -88,11 +89,15 @@ const LoginPage = () => {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <Link to="/forgot-password" className="mt-2 inline-block font-semibold text-dairy underline">
+            שכחתי סיסמה
+          </Link>
         </div>
         <button type="submit" disabled={isLoading} className="btn btn-primary min-h-13 w-full text-lg">
           {isLoading ? "מתחבר…" : "התחברות"}
         </button>
       </form>
+      <GoogleButton />
       <p className="mt-6">
         עדיין אין לך חשבון?{" "}
         <Link to="/signup" className="font-semibold text-dairy underline">

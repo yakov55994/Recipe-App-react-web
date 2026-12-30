@@ -6,7 +6,17 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
-  confirm_send_mailing INTEGER NOT NULL DEFAULT 0
+  confirm_send_mailing INTEGER NOT NULL DEFAULT 0,
+  google_id TEXT,
+  token_version INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_id ON users (google_id);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  user_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS recipes (
