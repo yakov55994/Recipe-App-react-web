@@ -1,5 +1,6 @@
-import { useState, useEffect, useContext } from "react";
+import { useState } from "react";
 import { API_SERVER_URL } from "../../api/api.js";
+import { invalidateRecipes } from "../../api/recipes.js";
 import { toast } from "sonner";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -9,7 +10,6 @@ const CreateRecipe = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
-  const [allRecipes, setAllRecipes] = useState([]);
   const [formData, setFormData] = useState({
     title: "",
     ingredients: [],
@@ -136,7 +136,7 @@ const CreateRecipe = () => {
         }
       );
 
-      setAllRecipes((prevRecipes) => [...prevRecipes, response.data]);
+      invalidateRecipes();
 
       // Update the user's recipe list in the context
       setUser((prevUser) => ({
@@ -170,20 +170,6 @@ const CreateRecipe = () => {
       description: "",
     });
   };
-
-  // Fetch recipes on mount
-  useEffect(() => {
-    const handleGetRecipes = async () => {
-      try {
-        const response = await axios.get(`${API_SERVER_URL}/recipe/`);
-        setAllRecipes(response.data);
-      } catch (error) {
-        console.error(error.message);
-      }
-    };
-
-    handleGetRecipes();
-  }, []);
 
   // const userId  = user._id;
   // console.log("userId ", userId);
