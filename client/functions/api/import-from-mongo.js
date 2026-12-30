@@ -11,10 +11,32 @@ const iso = (value) => {
   return Number.isNaN(date.getTime()) ? new Date(0).toISOString() : date.toISOString();
 };
 
+const HOST = "recipes.wgthh.mongodb.net";
+
+// מתקן טעויות הדבקה נפוצות: רווחים, מרכאות, סוגריים סביב הסיסמה, או סיסמה בלבד
+const buildUrl = (raw) => {
+  const value = raw.trim().replace(/^MONGO_URL\s*=\s*/, "").replace(/^["'`]+|["'`]+$/g, "").trim();
+  if (!value.includes("mongodb")) {
+    return `mongodb+srv://import:${encodeURIComponent(value.replace(/^<|>$/g, ""))}@${HOST}/`;
+  }
+  const match = value.match(/^(mongodb(?:\+srv)?:\/\/)([^:/@]+):(.*)@([^@]+)$/s);
+  if (!match) return value;
+  const [, scheme, user, password, rest] = match;
+  const clean = password.trim().replace(/^<|>$/g, "");
+  let plain = clean;
+  try {
+    plain = decodeURIComponent(clean);
+  } catch {
+    // הסיסמה לא מקודדת
+  }
+  return `${scheme}${user}:${encodeURIComponent(plain)}@${rest.replace(/\s/g, "")}`;
+};
+
 export const onRequestPost = async ({ env }) => {
   if (!env.MONGO_URL) return Response.json({ message: "MONGO_URL is not set" }, { status: 503 });
-  const client = new MongoClient(env.MONGO_URL.trim(), { maxPoolSize: 1, serverSelectionTimeoutMS: 10000 });
+  let client;
   try {
+    client = new MongoClient(buildUrl(env.MONGO_URL), { maxPoolSize: 1, serverSelectionTimeoutMS: 10000 });
     await client.connect();
     const { databases } = await client.db().admin().listDatabases({ nameOnly: true });
     const found = [];
@@ -84,8 +106,12 @@ export const onRequestPost = async ({ env }) => {
   } catch (error) {
     // בלי כתובת או סיסמה בתשובה
     console.error(error.name);
-    return Response.json({ error: error.name, code: error.code ?? null, detail: String(error.message).replace(/mongodb(\+srv)?:\/\/\S+/g, "…") }, { status: 502 });
+    return Response.json({ error: error.name, code: error.code ?? null,
+      // תיאור מבנה הערך בלבד, בלי התוכן
+      shape: { length: env.MONGO_URL.length, scheme: /^mongodb(\+srv)?:\/\//.test(env.MONGO_URL.trim()), host: env.MONGO_URL.includes(HOST), placeholder: env.MONGO_URL.includes("PASSWORD") },
+      // שגיאות פענוח עלולות לצטט חלק מהכתובת, אז הטקסט מוחזר רק בשגיאות חיבור
+      detail: /ServerSelection|MongoServerError|Network/.test(error.name) ? error.message : null }, { status: 502 });
   } finally {
-    await client.close().catch(() => {});
+    await client?.close().catch(() => {});
   }
 };
