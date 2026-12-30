@@ -1,4 +1,5 @@
 import { API_SERVER_URL } from "../../api/api";
+import { invalidateRecipes } from "../../api/recipes.js";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -40,9 +41,10 @@ const EditRecipe = () => {
 
   const handleEditRecipe = async () => {
     try {
-      const response = await axios.put(
+      await axios.put(
         `${API_SERVER_URL}/recipe/${recipeId}`, recipe, {headers: { 'Content-Type': 'application/json' } }
       );
+      invalidateRecipes();
       toast.success("המתכון עודכן בהצלחה");
       navigate('/allRecipes');
     } catch (error) {

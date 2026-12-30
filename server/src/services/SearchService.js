@@ -10,7 +10,9 @@ const SearchService = {
                     { title: { $regex: query, $options: 'i' } },
                     // { description: { $regex: query, $options: 'i' } }
                 ]
-            });
+            })
+                .select('-ingredients -instructions -user')
+                .lean();
             return recipes; // מחזיר את התוצאות
         } catch (error) {
             throw new Error('Error fetching recipes from the database');

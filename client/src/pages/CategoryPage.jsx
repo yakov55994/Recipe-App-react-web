@@ -1,32 +1,14 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React from "react";
 import { useParams } from "react-router-dom";
-import { API_SERVER_URL } from "../api/api";
+import { useRecipes } from "../api/recipes.js";
 import Loader from "../components/Loader.jsx";
 
 const CategoryPage = () => {
   const { categoryName } = useParams(); // מקבל את שם הקטגוריה מתוך ה-URL
-  const [recipes, setRecipes] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchRecipes = async () => {
-      try {
-        setIsLoading(true);
-        const response = await axios.get(`${API_SERVER_URL}/recipe/`);
-        const filteredRecipes = response.data.filter(
-          (recipe) => recipe.categories.mainCategory === categoryName
-        );
-        setRecipes(filteredRecipes);
-      } catch (error) {
-        console.error("Error fetching recipes:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchRecipes();
-  }, [categoryName]); // הרצת ה-API לפי שם הקטגוריה
+  const { recipes: allRecipes, loading: isLoading } = useRecipes();
+  const recipes = allRecipes.filter(
+    (recipe) => recipe.categories.mainCategory === categoryName
+  );
 
   if (isLoading) {
     return <Loader isLoading={true} />;
@@ -44,6 +26,8 @@ const CategoryPage = () => {
               className="rounded-t-lg w-full h-48 object-cover cursor-pointer"
               src={recipe.imageUrl}
               alt={recipe.title}
+              loading="lazy"
+              decoding="async"
               // here you can add the click functionality to go to recipe details
             />
           </a>

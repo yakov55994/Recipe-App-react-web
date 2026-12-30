@@ -40,7 +40,10 @@ const RecipeService = {
     },
     getAll: async () => {
         try {
-            return await Recipe.find().populate('user');;
+            // הרשימות לא מציגות מרכיבים, הוראות או פרטי משתמש
+            return await Recipe.find()
+                .select('-ingredients -instructions -user')
+                .lean();
         } catch (error) {
             console.error('Error fetching recipes:', error);
             throw error;
@@ -48,7 +51,13 @@ const RecipeService = {
     },
     getById: async (recipeId) => {
         try {
-            return await Recipe.findById(recipeId);
+            const recipe = await Recipe.findById(recipeId)
+                .populate('user', 'firstName lastName role')
+                .lean();
+            if (!recipe?.user) return recipe;
+            // user נשאר מזהה כמו קודם, ופרטי היוצר חוסכים ללקוח בקשה נוספת
+            const { _id, ...creator } = recipe.user;
+            return { ...recipe, user: _id, creator };
         } catch (error) {
             console.error('Error fetching recipe by ID:', error);
             throw error;

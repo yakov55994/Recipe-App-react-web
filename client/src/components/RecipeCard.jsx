@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { motion, useAnimation } from "framer-motion";
 import { API_SERVER_URL } from "../api/api.js";
+import { removeCachedRecipe, useRecipes } from "../api/recipes.js";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import Loader from "./Loader.jsx";
@@ -11,8 +12,8 @@ import { toast } from "sonner";
 const RecipeCard = ({ mainCategory, initialRecipes }) => {
   const { user } = useAuth();
 
-  const [filteredRecipes, setFilteredRecipes] = useState(initialRecipes || []);
-  const [loading, setLoading] = useState(!initialRecipes);
+  const { recipes, loading, error } = useRecipes({ enabled: !initialRecipes });
+  const [deletedIds, setDeletedIds] = useState([]);
   const [userId, setUserId] = useState(null);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
@@ -27,37 +28,18 @@ const RecipeCard = ({ mainCategory, initialRecipes }) => {
     }
   }, [user]);
 
-  const fetchRecipes = useCallback(async () => {
-    if (!initialRecipes) {
-      try {
-        const response = await axios.get(`${API_SERVER_URL}/recipe/`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        const recipes = response.data;
-
-        const filtered = mainCategory
-          ? recipes.filter(
-              (recipe) => recipe.categories.mainCategory === mainCategory
-            )
-          : recipes;
-
-        setFilteredRecipes(filtered);
-      } catch (error) {
-        console.error("Error fetching recipes:", error.message);
-        toast.error("שגיאה בטעינת מתכונים. נסה שוב מאוחר יותר.");
-      } finally {
-        setLoading(false);
-      }
-    }
-  }, [mainCategory, initialRecipes]);
+  const filteredRecipes = useMemo(() => {
+    const source = initialRecipes || recipes;
+    return source.filter(
+      (recipe) =>
+        !deletedIds.includes(recipe._id) &&
+        (!mainCategory || recipe.categories.mainCategory === mainCategory)
+    );
+  }, [initialRecipes, recipes, mainCategory, deletedIds]);
 
   useEffect(() => {
-    if (!initialRecipes) {
-      fetchRecipes();
-    }
-  }, [fetchRecipes, initialRecipes]);
+    if (error) toast.error("שגיאה בטעינת מתכונים. נסה שוב מאוחר יותר.");
+  }, [error]);
 
   const moveToDetails = useCallback(
     (recipe) => {
@@ -106,9 +88,8 @@ const RecipeCard = ({ mainCategory, initialRecipes }) => {
       await axios.delete(`${API_SERVER_URL}/recipe/${recipeId}`);
       toast.success("המתכון נמחק בהצלחה!");
       // Optionally remove the deleted recipe from the list
-      setFilteredRecipes((prev) =>
-        prev.filter((recipe) => recipe._id !== recipeId)
-      );
+      setDeletedIds((prev) => [...prev, recipeId]);
+      removeCachedRecipe(recipeId);
       setShowDeleteConfirmation(false);
       setItemToDelete(null);
     } catch (error) {
@@ -151,6 +132,8 @@ const RecipeCard = ({ mainCategory, initialRecipes }) => {
             className="rounded-t-lg w-full h-48 object-cover cursor-pointer"
             src={recipe.imageUrl}
             alt={recipe.title}
+            loading="lazy"
+            decoding="async"
             onClick={() => moveToDetails(recipe)}
           />
           <div className="p-4">

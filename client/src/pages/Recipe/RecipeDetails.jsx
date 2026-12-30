@@ -271,15 +271,17 @@ const RecipeDetails = () => {
         if (response.data.user) {
           let CreateName = "";
           try {
-            const userResponse = await axios.get(
-              `${API_SERVER_URL}/user/${response.data.user}`
-            );
-            if (userResponse.data?.role === "admin") {
+            // השרת מצרף את פרטי היוצר; בקשה נוספת רק מול שרת ישן
+            const creator =
+              response.data.creator ??
+              (await axios.get(`${API_SERVER_URL}/user/${response.data.user}`))
+                .data;
+            if (creator?.role === "admin") {
               CreateName += "נכתב ע''י המערכת";
               setCreatorName(CreateName);
             } else {
               let tempCreatorName =
-                userResponse.data.firstName + " " + userResponse.data.lastName;
+                creator.firstName + " " + creator.lastName;
               setCreatorName(tempCreatorName);
             }
           } catch (userError) {
