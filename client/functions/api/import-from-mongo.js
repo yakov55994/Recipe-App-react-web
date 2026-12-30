@@ -110,7 +110,8 @@ export const onRequestPost = async ({ env }) => {
       // תיאור מבנה הערך בלבד, בלי התוכן
       shape: { length: env.MONGO_URL.length, scheme: /^mongodb(\+srv)?:\/\//.test(env.MONGO_URL.trim()), host: env.MONGO_URL.includes(HOST), placeholder: env.MONGO_URL.includes("PASSWORD") },
       // שגיאות פענוח עלולות לצטט חלק מהכתובת, אז הטקסט מוחזר רק בשגיאות חיבור
-      detail: /ServerSelection|MongoServerError|Network/.test(error.name) ? error.message : null }, { status: 502 });
+      detail: /ServerSelection|MongoServerError|Network/.test(error.name) ? error.message : null,
+      servers: [...(error.reason?.servers?.values() ?? [])].map((server) => `${server.type}: ${server.error?.message ?? "no error"} ${server.error?.cause?.message ?? ""}`) }, { status: 502 });
   } finally {
     await client?.close().catch(() => {});
   }
