@@ -12,13 +12,16 @@ let inFlight = null;
 let generation = 0;
 
 // שומרים רק את השדות שהרשימות מציגות
-const toListItem = ({ _id, title, description, imageUrl, categories, favorites }) => ({
+const toListItem = ({ _id, title, description, imageUrl, categories, favorites, preparationTime, cookingTime, difficulty }) => ({
   _id,
   title,
   description,
   imageUrl,
   categories,
   favorites,
+  preparationTime,
+  cookingTime,
+  difficulty,
 });
 
 const readCache = () => {

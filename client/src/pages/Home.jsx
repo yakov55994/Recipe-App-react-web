@@ -1,58 +1,102 @@
-import { useMemo } from "react";
-import InteractiveBentoGallery from "../components/ui/gallery/Gallery";
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useRecipes } from "../api/recipes.js";
 import Loader from "../components/Loader.jsx";
+import EmptyState from "../components/EmptyState.jsx";
+import NoRecipes from "../components/recipe/NoRecipes.jsx";
+import RecipeTile, { RecipeGrid } from "../components/recipe/RecipeTile.jsx";
+import Search from "./Search/Search.jsx";
+import { MAIN_CATEGORIES } from "../lib/recipeLabels.js";
+import { cn } from "../lib/utils.js";
+import heroSoup from "../assets/images/hero-soup.webp";
 
 const Home = () => {
-  const { recipes, loading, error, retry } = useRecipes();
-
-  // מיפוי המתכונים המומלצים למבנה של הגלריה
-  const mediaItems = useMemo(
-    () =>
-      recipes
-        .filter((recipe) => recipe.favorites === true)
-        .map((recipe) => ({
-          id: recipe._id,
-          type: "image",
-          title: recipe.title,
-          desc: recipe.description || "מתכון ללא תיאור",
-          url: recipe.imageUrl,
-          span: "md:col-span-2 md:row-span-2 sm:col-span-2 sm:row-span-2",
-        })),
-    [recipes]
-  );
-
-  if (loading) {
-    return <Loader isLoading={true} />;
-  }
-
-  if (error) {
-    return (
-      <div className="text-center p-10">
-        <h1>לא הצלחנו לטעון את המתכונים.</h1>
-        <button className="mt-4 underline cursor-pointer" onClick={retry}>
-          נסו שוב
-        </button>
-      </div>
-    );
-  }
+  const { recipes: allRecipes, loading, error, retry } = useRecipes();
+  const recommended = allRecipes.filter((recipe) => recipe.favorites === true);
+  // כשאין מתכונים מסומנים כמומלצים, מציגים את החדשים ביותר
+  const recipes = recommended.length > 0 ? recommended : allRecipes.slice(-6).reverse();
+  const isEmpty = !loading && !error && recipes.length === 0;
 
   return (
-    <div className="min-h-screen overflow-y-auto">
-      {mediaItems.length > 0 ? (
-        <InteractiveBentoGallery
-          // הגלריה מעתיקה את הפריטים פעם אחת, אז בונים אותה מחדש כשהם משתנים
-          key={mediaItems.map((item) => item.id).join()}
-          mediaItems={mediaItems}
-          title="מהמומלצים שלנו"
-          description="מאחלים הנאה מכל מתכון 😊"
-        />
-      ) : (
-        <div className="text-center p-10">
-          <h1>עדיין אין מתכונים מומלצים</h1>
+    <>
+      <section className="overflow-hidden bg-yolk">
+        <div className="shell grid items-center md:min-h-[30rem] md:grid-cols-2">
+          <div className="relative z-10 py-10 md:py-16">
+            <h1 className="text-5xl font-black leading-none sm:text-6xl lg:text-7xl">
+              מה מבשלים היום?
+            </h1>
+            <p className="mt-5 max-w-md text-lg sm:text-xl">
+              מתכונים ביתיים, חלביים, בשריים ופרווה, עם כל המצרכים והשלבים.
+            </p>
+            <Search large className="mt-8 max-w-md" />
+          </div>
+          <div className="relative h-56 md:h-full">
+            <img
+              src={heroSoup}
+              alt="קערת מרק ירקות עם שמיר"
+              width="860"
+              height="1010"
+              fetchPriority="high"
+              className="absolute left-1/2 top-0 w-[24rem] max-w-none -translate-x-1/2 drop-shadow-2xl md:left-auto md:right-8 md:top-1/2 md:w-[36rem] md:-translate-y-1/2 md:translate-x-0"
+            />
+          </div>
         </div>
-      )}
-    </div>
+      </section>
+
+      <nav aria-label="קטגוריות" className="grid grid-cols-3">
+        {Object.values(MAIN_CATEGORIES).map(({ label, url, bg }) => (
+          <Link
+            key={url}
+            to={url}
+            className={cn(
+              "group flex min-h-20 items-center justify-center gap-3 text-xl font-bold text-white sm:min-h-28 sm:text-3xl",
+              bg
+            )}
+          >
+            {label}
+            <ArrowLeft
+              aria-hidden="true"
+              className="hidden transition-transform group-hover:-translate-x-2 sm:block"
+            />
+          </Link>
+        ))}
+      </nav>
+
+      <section className="pt-14">
+        <div className="shell mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-3xl font-extrabold sm:text-4xl">
+            {recommended.length > 0 ? "מהמומלצים שלנו" : "מתכונים חדשים"}
+          </h2>
+          {!isEmpty && (
+            <Link to="/AllRecipes" className="btn btn-plain">
+              לכל המתכונים
+            </Link>
+          )}
+        </div>
+
+        {loading ? (
+          <Loader />
+        ) : (
+          <div className="shell pb-20">
+            {error ? (
+              <EmptyState title="לא הצלחנו לטעון את המתכונים">
+                <button type="button" onClick={retry} className="btn btn-primary">
+                  לנסות שוב
+                </button>
+              </EmptyState>
+            ) : recipes.length === 0 ? (
+              <NoRecipes />
+            ) : (
+              <RecipeGrid>
+                {recipes.map((recipe) => (
+                  <RecipeTile key={recipe._id} recipe={recipe} />
+                ))}
+              </RecipeGrid>
+            )}
+          </div>
+        )}
+      </section>
+    </>
   );
 };
 

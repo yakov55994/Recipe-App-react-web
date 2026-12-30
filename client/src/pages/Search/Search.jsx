@@ -1,54 +1,62 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { API_SERVER_URL } from "../../api/api.js";
 import axios from "axios";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { IoSearch } from "react-icons/io5";
+import { Search as SearchIcon } from "lucide-react";
+import { cn } from "../../lib/utils.js";
 
-const Search = () => {
+const Search = ({ large = false, className }) => {
   const [query, setQuery] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
   const navigate = useNavigate();
 
-  const handleSearch = async () => {
-    if (query.trim() === "") {
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    const term = query.trim();
+    if (term === "") {
       toast.error("הכנס שם מתכון לחיפוש");
       return;
     }
 
+    setIsSearching(true);
     try {
       const response = await axios.get(`${API_SERVER_URL}/search`, {
-        params: { query },
+        params: { query: term },
       });
-      navigate("/SearchResult", { state: { data: response.data } });
+      navigate("/SearchResult", { state: { data: response.data, query: term } });
       setQuery("");
     } catch (err) {
-      toast.error("Error fetching results: " + err.message);
+      console.error("Search failed:", err.message);
+      toast.error("החיפוש נכשל. נסו שוב בעוד רגע.");
+    } finally {
+      setIsSearching(false);
     }
   };
 
   return (
-    <div className="flex justify-center mt-24">
-      <div className="relative w-full max-w-md">
-        <div className="flex justify-center mt-5 ">
-          <input
-            type="text"
-            placeholder="חפש מתכון..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleSearch();
-            }}
-            className=" sm:w-2/3 md:w-1/2 lg:w-2/3 text-black font-bold p-3 pr-14 border-2 border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-400 transition duration-300 ease-in-out transform hover:scale-105 placeholder-gray-500"
-          />
-        </div>
-        <button
-          onClick={handleSearch}
-          className="absolute right-1 top-10 mr-2 transform -translate-y-1/2 text-gray-500 hover:text-blue-500 transition duration-200"
-        >
-          <IoSearch size={24} className="mr-14 mt-4 lg:mr-20 lg:mt-4 cursor-pointer" />
-        </button>
-      </div>
-    </div>
+    <form role="search" onSubmit={handleSearch} className={cn("relative w-full", className)}>
+      <input
+        type="search"
+        enterKeyHint="search"
+        aria-label="חיפוש מתכון"
+        placeholder="חיפוש מתכון"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className={cn("field pe-14", large && "min-h-14 border-ink text-lg")}
+      />
+      <button
+        type="submit"
+        disabled={isSearching}
+        aria-label="חפש"
+        className={cn(
+          "absolute inset-y-1 end-1 flex w-11 items-center justify-center rounded-lg disabled:opacity-50",
+          large ? "bg-ink text-white" : "hover:bg-wash"
+        )}
+      >
+        <SearchIcon size={20} className={cn(isSearching && "animate-pulse")} />
+      </button>
+    </form>
   );
 };
 

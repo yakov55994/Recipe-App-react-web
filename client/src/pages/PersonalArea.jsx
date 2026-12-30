@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { Edit, Save, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Edit, Heart, Save, X } from "lucide-react";
+import PageTitle from "../components/layout/PageTitle.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
@@ -14,7 +16,7 @@ const PersonalArea = () => {
     address: "",
   });
 
-  const { user, setUser } = useAuth();
+  const { setUser } = useAuth();
   
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -74,108 +76,77 @@ const PersonalArea = () => {
     toggleEditMode(field);
   };
 
-  const renderNameField = () => {
-    return (
-      <div className="mb-4 bg-gray-50 p-4 rounded-lg">
-        <div className="flex justify-between items-center mb-2">
-          <label className="text-lg font-semibold text-gray-700">שם מלא</label>
-          <button
-            onClick={() =>
-              setEditMode((prev) => ({
-                ...prev,
-                firstName: !prev.firstName,
-                lastName: !prev.lastName,
-              }))
-            }
-            className="p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition"
-          >
-            {editMode.firstName || editMode.lastName ? <X size={20} /> : <Edit size={20} />}
-          </button>
-        </div>
-        {editMode.firstName || editMode.lastName ? (
-          <div className="flex space-x-2">
-            <input
-              type="text"
-              name="firstName"
-              value={formData.firstName}
-              onChange={handleChange}
-              className="flex-grow p-2 border rounded-lg text-xl"
-              placeholder="שם פרטי"
-            />
-            <input
-              type="text"
-              name="lastName"
-              value={formData.lastName}
-              onChange={handleChange}
-              className="flex-grow p-2 border rounded-lg text-xl"
-              placeholder="שם משפחה"
-            />
-            <button
-              onClick={() => {
-                handleSave("firstName");
-                handleSave("lastName");
-              }}
-              className="p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition"
-            >
-              <Save size={20} />
-            </button>
-          </div>
-        ) : (
-          <p className="text-xl font-bold text-gray-800">
-            {formData.firstName} {formData.lastName}
-          </p>
-        )}
-      </div>
-    );
-  };
+  const isEditingName = editMode.firstName || editMode.lastName;
 
-  const renderEditableField = (field, label) => {
-    return (
-      <div className="mb-4 bg-gray-50 p-4 rounded-lg">
-        <div className="flex justify-between items-center mb-2">
-          <label className="text-lg font-semibold text-gray-700">{label}</label>
-          <button
-            onClick={() => toggleEditMode(field)}
-            className="p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition"
-          >
-            {editMode[field] ? <X size={20} /> : <Edit size={20} />}
+  const toggleName = () =>
+    setEditMode((prev) => ({
+      ...prev,
+      firstName: !isEditingName,
+      lastName: !isEditingName,
+    }));
+
+  const renderRow = (label, isEditing, onToggle, inputs, onSave, value) => (
+    <div className="border-b border-line py-5">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-soft">{label}</h2>
+          {!isEditing && <p className="mt-1 break-words text-xl font-semibold">{value}</p>}
+        </div>
+        <button type="button" onClick={onToggle} className="btn btn-plain shrink-0 px-4">
+          {isEditing ? <X size={18} aria-hidden="true" /> : <Edit size={18} aria-hidden="true" />}
+          {isEditing ? "ביטול" : "עריכה"}
+        </button>
+      </div>
+      {isEditing && (
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          {inputs.map(([name, text]) => (
+            <input
+              key={name}
+              type="text"
+              name={name}
+              aria-label={text}
+              placeholder={text}
+              value={formData[name] ?? ""}
+              onChange={handleChange}
+              className="field"
+            />
+          ))}
+          <button type="button" onClick={onSave} className="btn btn-primary">
+            <Save size={18} aria-hidden="true" /> שמירה
           </button>
         </div>
-        {editMode[field] ? (
-          <div className="flex space-x-2">
-            <input
-              type="text"
-              name={field}
-              value={formData[field]}
-              onChange={handleChange}
-              className="flex-grow p-2 border rounded-lg text-xl"
-            />
-            <button
-              onClick={() => handleSave(field)}
-              className="p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition"
-            >
-              <Save size={20} />
-            </button>
-          </div>
-        ) : (
-          <p className="text-xl font-bold text-gray-800">{formData[field]}</p>
-        )}
-      </div>
-    );
-  };
+      )}
+    </div>
+  );
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-100 p-4 mt-10">
-      <div className="bg-white w-full max-w-2xl rounded-xl shadow-lg p-8 ">
-        <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">
-          האיזור האישי שלי
-        </h2>
-        {renderNameField()}
-        {renderEditableField("email", "אימייל")}
-        {/* {renderEditableField("phone", "טלפון")}
-        {renderEditableField("address", "כתובת")} */}
+    <>
+      <PageTitle>האזור האישי שלי</PageTitle>
+      <div className="shell max-w-3xl pb-20">
+        {renderRow(
+          "שם מלא",
+          isEditingName,
+          toggleName,
+          [["firstName", "שם פרטי"], ["lastName", "שם משפחה"]],
+          () => {
+            handleSave("firstName");
+            handleSave("lastName");
+          },
+          `${formData.firstName ?? ""} ${formData.lastName ?? ""}`
+        )}
+        {renderRow(
+          "אימייל",
+          editMode.email,
+          () => toggleEditMode("email"),
+          [["email", "אימייל"]],
+          () => handleSave("email"),
+          formData.email
+        )}
+        <Link to="/productsIliked" className="btn btn-yolk mt-8">
+          <Heart size={18} aria-hidden="true" /> המתכונים שאהבתי
+        </Link>
       </div>
-    </div>
+    </>
   );
 };
 

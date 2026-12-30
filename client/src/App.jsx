@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import NavBar from "./pages/NavBar.jsx";
+import Footer from "./components/layout/Footer.jsx";
 import Home from "./pages/Home";
 import Loader from "./components/Loader.jsx";
 
@@ -33,11 +34,12 @@ const EditRecipe = lazy(() => import("./pages/Recipe/EditRecipe.jsx"));
 export default function App() {
   return (
     <>
-      <Toaster />
+      <Toaster dir="rtl" position="top-center" richColors />
       <AuthProvider>
         <BrowserRouter>
           <NavBar />
-          <Suspense fallback={<Loader isLoading={true} />}>
+          <main className="min-h-[70vh]">
+          <Suspense fallback={<Loader />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/Search" element={<Search />} />
@@ -68,17 +70,9 @@ export default function App() {
             <Route path="/editRecipe/:recipeId" element={<EditRecipe />} />
           </Routes>
           </Suspense>
+          </main>
 
-          <div className="flex justify-center">
-            <p className=" font-mono">כל הזכויות שמורות © 2025 Food-Recipes</p>
-          </div>
-
-          <div className="flex justify-center">
-            <p className="">
-              {" "}
-              נבנה על ידי <strong className="text-blue-500"><a href="https://yc-dev.pages.dev/">Yakov Cohen</a></strong>
-            </p>
-          </div>
+          <Footer />
         </BrowserRouter>
       </AuthProvider>
     </>
