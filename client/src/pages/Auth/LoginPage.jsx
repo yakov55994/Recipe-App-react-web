@@ -19,6 +19,7 @@ const LoginPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+    setError("");
 
     try {
       const response = await axios.post(
@@ -43,8 +44,7 @@ const LoginPage = () => {
       }, 100);
 
     } catch (err) {
-      toast.error('ההתחברות נכשלה. אנא בדוק את פרטי ההתחברות שלך');
-      setError('פרטי ההתחברות שגויים');
+      setError(err.response?.data?.message || 'ההתחברות נכשלה. נסו שוב בעוד רגע.');
       console.error("Login error:", err.response?.data?.message || err.message);
     } finally {
       setIsLoading(false);

@@ -92,6 +92,7 @@ const SignUpPage = () => {
         })}
         <div className="grid gap-5 sm:grid-cols-2">
           {input("password", "סיסמה", password, setPassword, {
+            minLength: 6,
             type: "password",
             dir: "ltr",
             autoComplete: "new-password",

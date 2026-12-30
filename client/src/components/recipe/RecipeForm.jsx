@@ -87,7 +87,7 @@ const RecipeForm = ({ recipe, submitLabel, onSubmit }) => {
   const number = (name, text, placeholder) => (
     <div>
       {label(name, text)}
-      <input type="number" min="0" inputMode="numeric" placeholder={placeholder} {...field(name)} />
+      <input type="number" min="1" inputMode="numeric" placeholder={placeholder} {...field(name)} />
     </div>
   );
 
@@ -124,7 +124,7 @@ const RecipeForm = ({ recipe, submitLabel, onSubmit }) => {
         <h2 className="text-2xl font-bold">על המתכון</h2>
         <div>
           {label("title", "שם המתכון")}
-          <input type="text" placeholder="לדוגמה: פשטידת גבינות" {...field("title")} />
+          <input type="text" maxLength={200} placeholder="לדוגמה: פשטידת גבינות" {...field("title")} />
         </div>
         <div>
           {label("description", "תיאור קצר")}

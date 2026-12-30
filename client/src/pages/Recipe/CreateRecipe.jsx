@@ -13,12 +13,12 @@ const CreateRecipe = () => {
 
   const createRecipe = async (recipeData) => {
     try {
-      await axios.post(`${API_SERVER_URL}/recipe/createRecipe`, { ...recipeData, user });
+      await axios.post(`${API_SERVER_URL}/recipe/createRecipe`, recipeData);
       invalidateRecipes();
       toast.success("המתכון נוצר בהצלחה");
       return true;
     } catch (error) {
-      toast.error(error.response?.data?.error || error.message);
+      toast.error(error.response?.data?.message || error.message);
       return false;
     }
   };
