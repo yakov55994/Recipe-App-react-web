@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { API_SERVER_URL } from "../api/api.js";
+import { removeCachedRecipe, useRecipes } from "../api/recipes.js";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { Heart, Pencil, Trash2 } from "lucide-react";
@@ -20,43 +21,20 @@ const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [recipes, setRecipes] = useState(initialRecipes || []);
-  const [loading, setLoading] = useState(!initialRecipes);
-  const [failed, setFailed] = useState(false);
+  const { recipes, loading, error, retry } = useRecipes({ enabled: !initialRecipes });
+  const [deletedIds, setDeletedIds] = useState([]);
   const [activeSub, setActiveSub] = useState(subCategory);
   const [likedIds, setLikedIds] = useState([]);
   const [itemToDelete, setItemToDelete] = useState(null);
 
-  const fetchRecipes = useCallback(async () => {
-    setLoading(true);
-    setFailed(false);
-    try {
-      const response = await axios.get(`${API_SERVER_URL}/recipe/`, {
-        headers: authHeaders(),
-      });
-      setRecipes(response.data);
-    } catch (error) {
-      console.error("Error fetching recipes:", error.message);
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (initialRecipes) {
-      setRecipes(initialRecipes);
-    } else {
-      fetchRecipes();
-    }
-  }, [fetchRecipes, initialRecipes]);
-
   const inCategory = useMemo(
     () =>
-      mainCategory
-        ? recipes.filter((r) => r.categories?.mainCategory === mainCategory)
-        : recipes,
-    [recipes, mainCategory]
+      (initialRecipes || recipes).filter(
+        (r) =>
+          !deletedIds.includes(r._id) &&
+          (!mainCategory || r.categories?.mainCategory === mainCategory)
+      ),
+    [initialRecipes, recipes, mainCategory, deletedIds]
   );
 
   const visible = activeSub
@@ -89,7 +67,8 @@ const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
     try {
       await axios.delete(`${API_SERVER_URL}/recipe/${recipeId}`);
       toast.success("המתכון נמחק בהצלחה!");
-      setRecipes((prev) => prev.filter((recipe) => recipe._id !== recipeId));
+      setDeletedIds((prev) => [...prev, recipeId]);
+      removeCachedRecipe(recipeId);
     } catch (error) {
       console.error("שגיאה במחיקת המתכון:", error.response?.data || error.message);
       toast.error(`שגיאה: ${error.response?.data?.message || error.message}`);
@@ -98,11 +77,11 @@ const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
 
   if (loading) return <Loader />;
 
-  if (failed) {
+  if (error) {
     return (
       <div className="shell pb-20">
         <EmptyState title="לא הצלחנו לטעון את המתכונים">
-          <button type="button" onClick={fetchRecipes} className="btn btn-primary">
+          <button type="button" onClick={retry} className="btn btn-primary">
             לנסות שוב
           </button>
         </EmptyState>

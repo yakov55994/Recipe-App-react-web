@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_SERVER_URL } from "../../api/api";
+import { invalidateRecipes } from "../../api/recipes.js";
 import Loader from "../../components/Loader.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import PageTitle from "../../components/layout/PageTitle.jsx";
@@ -33,6 +34,7 @@ const EditRecipe = () => {
   const updateRecipe = async (changes) => {
     try {
       await axios.put(`${API_SERVER_URL}/recipe/${recipeId}`, { ...recipe, ...changes });
+      invalidateRecipes();
       toast.success("המתכון עודכן בהצלחה");
       navigate("/allRecipes");
     } catch (error) {

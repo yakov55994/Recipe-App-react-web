@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import compression from 'compression';
 
 import recipeRoute from './src/routes/recipeRouter.js';
 import UserRouter from './src/routes/UserRouter.js'
@@ -9,6 +10,7 @@ import SearchRouter from './src/routes/SearchRouter.js'
 dotenv.config();
 
 const app = express();
+app.use(compression());
 app.use(express.json());
 
 const corsOptions = {

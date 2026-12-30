@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
 import { API_SERVER_URL } from "../../api/api.js";
+import { invalidateRecipes } from "../../api/recipes.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import PageTitle from "../../components/layout/PageTitle.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
@@ -13,6 +14,7 @@ const CreateRecipe = () => {
   const createRecipe = async (recipeData) => {
     try {
       await axios.post(`${API_SERVER_URL}/recipe/createRecipe`, { ...recipeData, user });
+      invalidateRecipes();
       toast.success("המתכון נוצר בהצלחה");
       return true;
     } catch (error) {

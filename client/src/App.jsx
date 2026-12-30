@@ -1,31 +1,35 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./context/AuthContext.jsx";
-import LoginPage from "./pages/Auth/LoginPage.jsx";
-import SignUpPage from "./pages/Auth/SignUpPage.jsx";
 import NavBar from "./pages/NavBar.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import Home from "./pages/Home";
-import Recipes from "./pages/Recipe/ViewRecipes.jsx";
-import PersonalArea from "./pages/PersonalArea.jsx";
-import CreateRecipe from "./pages/Recipe/CreateRecipe.jsx";
-import AllRecipes from "./pages/Recipe/AllRecipes.jsx";
-import Search from "./pages/Search/Search.jsx";
-import SearchResult from "./pages/Search/SearchResult.jsx";
-import RecipeDetails from "./pages/Recipe/RecipeDetails.jsx";
-import CategoryPage from "./pages/CategoryPage.jsx";
-import AllDairy from "./pages/Dairy/AllDairy.jsx";
-import AllFur from "./pages/Fur/AllFure.jsx";
-import AllMeat from "./pages/Meat/AllMeat.jsx";
-import ProductsIliked from "./pages/Recipe/ProductsIliked.jsx";
-import DairyDishes from "./pages/Dairy/DairyDishes.jsx";
-import FurDishes from "./pages/Fur/FurDishes.jsx";
-import MeatDishes from "./pages/Meat/MeatDishes.jsx";
-import DairyDesserts from "./pages/Dairy/DairyDesserts.jsx";
-import FurDesserts from "./pages/Fur/FurDesserts.jsx";
-import FurSoups from "./pages/Fur/FurSoups.jsx";
-import MeatSoups from "./pages/Meat/MeatSoups.jsx";
-import EditRecipe from "./pages/Recipe/EditRecipe.jsx";
+import Loader from "./components/Loader.jsx";
+
+// כל עמוד נטען רק כשנכנסים אליו
+const LoginPage = lazy(() => import("./pages/Auth/LoginPage.jsx"));
+const SignUpPage = lazy(() => import("./pages/Auth/SignUpPage.jsx"));
+const Recipes = lazy(() => import("./pages/Recipe/ViewRecipes.jsx"));
+const PersonalArea = lazy(() => import("./pages/PersonalArea.jsx"));
+const CreateRecipe = lazy(() => import("./pages/Recipe/CreateRecipe.jsx"));
+const AllRecipes = lazy(() => import("./pages/Recipe/AllRecipes.jsx"));
+const Search = lazy(() => import("./pages/Search/Search.jsx"));
+const SearchResult = lazy(() => import("./pages/Search/SearchResult.jsx"));
+const RecipeDetails = lazy(() => import("./pages/Recipe/RecipeDetails.jsx"));
+const CategoryPage = lazy(() => import("./pages/CategoryPage.jsx"));
+const AllDairy = lazy(() => import("./pages/Dairy/AllDairy.jsx"));
+const AllFur = lazy(() => import("./pages/Fur/AllFure.jsx"));
+const AllMeat = lazy(() => import("./pages/Meat/AllMeat.jsx"));
+const ProductsIliked = lazy(() => import("./pages/Recipe/ProductsIliked.jsx"));
+const DairyDishes = lazy(() => import("./pages/Dairy/DairyDishes.jsx"));
+const FurDishes = lazy(() => import("./pages/Fur/FurDishes.jsx"));
+const MeatDishes = lazy(() => import("./pages/Meat/MeatDishes.jsx"));
+const DairyDesserts = lazy(() => import("./pages/Dairy/DairyDesserts.jsx"));
+const FurDesserts = lazy(() => import("./pages/Fur/FurDesserts.jsx"));
+const FurSoups = lazy(() => import("./pages/Fur/FurSoups.jsx"));
+const MeatSoups = lazy(() => import("./pages/Meat/MeatSoups.jsx"));
+const EditRecipe = lazy(() => import("./pages/Recipe/EditRecipe.jsx"));
 
 export default function App() {
   return (
@@ -35,6 +39,7 @@ export default function App() {
         <BrowserRouter>
           <NavBar />
           <main className="min-h-[70vh]">
+          <Suspense fallback={<Loader />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/Search" element={<Search />} />
@@ -64,6 +69,7 @@ export default function App() {
             <Route path="/productsIliked" element={<ProductsIliked />} />
             <Route path="/editRecipe/:recipeId" element={<EditRecipe />} />
           </Routes>
+          </Suspense>
           </main>
 
           <Footer />

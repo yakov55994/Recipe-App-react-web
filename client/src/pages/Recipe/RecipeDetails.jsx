@@ -29,9 +29,10 @@ const RecipeDetails = () => {
         // If the recipe has a user ID, fetch the user's details
         if (response.data.user) {
           try {
-            const { data: creator } = await axios.get(
-              `${API_SERVER_URL}/user/${response.data.user}`
-            );
+            // השרת מצרף את פרטי היוצר; בקשה נוספת רק מול שרת ישן
+            const creator =
+              response.data.creator ??
+              (await axios.get(`${API_SERVER_URL}/user/${response.data.user}`)).data;
             setCreatorName(
               creator?.role === "admin"
                 ? "מערכת האתר"

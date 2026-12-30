@@ -21,22 +21,6 @@ const LoginPage = () => {
     setIsLoading(true);
 
     try {
-
-      const adminCheckResponse = await axios.post(
-        `${API_SERVER_URL}/user/check-admin`,
-        { email },
-        { headers: { 'Content-Type': 'application/json' } }
-      );
-  
-      // if (adminCheckResponse.data.role === 'admin') {
-      //   const confirmAdmin = window.confirm("נראה שאתה מנהל. האם להמשיך כהתחברות מנהל?");
-      //   if (!confirmAdmin) {
-      //     setIsLoading(false);
-      //     return;
-      //   }
-      // }
-  
-      
       const response = await axios.post(
         `${API_SERVER_URL}/user/login`,
         { email, password },

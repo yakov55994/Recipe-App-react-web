@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
 import { ArrowLeft } from "lucide-react";
-import { API_SERVER_URL } from "../api/api.js";
+import { useRecipes } from "../api/recipes.js";
 import Loader from "../components/Loader.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import RecipeTile, { RecipeGrid } from "../components/recipe/RecipeTile.jsx";
@@ -12,27 +10,8 @@ import { cn } from "../lib/utils.js";
 import heroSoup from "../assets/images/hero-soup.webp";
 
 const Home = () => {
-  const [recipes, setRecipes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-
-  const fetchFavorites = useCallback(async () => {
-    setLoading(true);
-    setFailed(false);
-    try {
-      const response = await axios.get(`${API_SERVER_URL}/recipe`);
-      setRecipes(response.data.filter((recipe) => recipe.favorites === true));
-    } catch (error) {
-      console.error("Error fetching favorite recipes:", error);
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchFavorites();
-  }, [fetchFavorites]);
+  const { recipes: allRecipes, loading, error, retry } = useRecipes();
+  const recipes = allRecipes.filter((recipe) => recipe.favorites === true);
 
   return (
     <>
@@ -91,9 +70,9 @@ const Home = () => {
           <Loader />
         ) : (
           <div className="shell pb-20">
-            {failed ? (
+            {error ? (
               <EmptyState title="לא הצלחנו לטעון את המתכונים">
-                <button type="button" onClick={fetchFavorites} className="btn btn-primary">
+                <button type="button" onClick={retry} className="btn btn-primary">
                   לנסות שוב
                 </button>
               </EmptyState>
