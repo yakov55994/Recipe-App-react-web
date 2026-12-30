@@ -1,7 +1,6 @@
 import {
   createToken,
   hashPassword,
-  isLegacyHash,
   readToken,
   verifyPassword,
 } from "../_lib/auth.js";
@@ -223,11 +222,6 @@ const login = async ({ request, env }) => {
     .first();
   if (!user || !(await verifyPassword(String(password ?? ""), user.password))) {
     throw new HttpError(400, "המייל או הסיסמה שגויים");
-  }
-  if (isLegacyHash(user.password)) {
-    await env.DB.prepare("UPDATE users SET password = ? WHERE id = ?")
-      .bind(await hashPassword(password), user.id)
-      .run();
   }
   return { message: "Login successful", token: await createToken(user, env.JWT_SECRET), user: toUser(user) };
 };
