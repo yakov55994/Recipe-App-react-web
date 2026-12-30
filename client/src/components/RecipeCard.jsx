@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Heart, Pencil, Trash2 } from "lucide-react";
 import Loader from "./Loader.jsx";
 import EmptyState from "./EmptyState.jsx";
+import NoRecipes from "./recipe/NoRecipes.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import RecipeTile, { RecipeGrid } from "./recipe/RecipeTile.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -91,6 +92,7 @@ const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
 
   return (
     <div className="shell pb-20">
+      {inCategory.length > 0 && (
       <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="סינון לפי סוג מנה">
         {[["", "הכול"], ...Object.entries(SUB_CATEGORIES)].map(([key, label]) => (
           <button
@@ -107,9 +109,10 @@ const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
           </button>
         ))}
       </div>
+      )}
 
       {visible.length === 0 ? (
-        <EmptyState title="עדיין אין כאן מתכונים" />
+        <NoRecipes />
       ) : (
         <RecipeGrid>
           {visible.map((recipe) => {

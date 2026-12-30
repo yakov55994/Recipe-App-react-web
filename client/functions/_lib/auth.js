@@ -1,5 +1,3 @@
-import bcrypt from "bcryptjs";
-
 const encoder = new TextEncoder();
 const ITERATIONS = 100000;
 const TOKEN_SECONDS = 12 * 60 * 60;
@@ -38,11 +36,7 @@ export const hashPassword = async (password) => {
   return `pbkdf2$${ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(hash)}`;
 };
 
-// משתמשים שהועברו מ-MongoDB שמורים עם bcrypt
-export const isLegacyHash = (stored) => stored.startsWith("$2");
-
 export const verifyPassword = async (password, stored) => {
-  if (isLegacyHash(stored)) return bcrypt.compare(password, stored);
   const [, iterations, salt, hash] = stored.split("$");
   const expected = fromBase64Url(hash);
   const actual = await derive(password, fromBase64Url(salt), Number(iterations));

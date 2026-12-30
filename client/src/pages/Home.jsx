@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRecipes } from "../api/recipes.js";
 import Loader from "../components/Loader.jsx";
 import EmptyState from "../components/EmptyState.jsx";
+import NoRecipes from "../components/recipe/NoRecipes.jsx";
 import RecipeTile, { RecipeGrid } from "../components/recipe/RecipeTile.jsx";
 import Search from "./Search/Search.jsx";
 import { MAIN_CATEGORIES } from "../lib/recipeLabels.js";
@@ -11,7 +12,10 @@ import heroSoup from "../assets/images/hero-soup.webp";
 
 const Home = () => {
   const { recipes: allRecipes, loading, error, retry } = useRecipes();
-  const recipes = allRecipes.filter((recipe) => recipe.favorites === true);
+  const recommended = allRecipes.filter((recipe) => recipe.favorites === true);
+  // כשאין מתכונים מסומנים כמומלצים, מציגים את החדשים ביותר
+  const recipes = recommended.length > 0 ? recommended : allRecipes.slice(-6).reverse();
+  const isEmpty = !loading && !error && recipes.length === 0;
 
   return (
     <>
@@ -60,10 +64,14 @@ const Home = () => {
 
       <section className="pt-14">
         <div className="shell mb-8 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">מהמומלצים שלנו</h2>
-          <Link to="/AllRecipes" className="btn btn-plain">
-            לכל המתכונים
-          </Link>
+          <h2 className="text-3xl font-extrabold sm:text-4xl">
+            {recommended.length > 0 ? "מהמומלצים שלנו" : "מתכונים חדשים"}
+          </h2>
+          {!isEmpty && (
+            <Link to="/AllRecipes" className="btn btn-plain">
+              לכל המתכונים
+            </Link>
+          )}
         </div>
 
         {loading ? (
@@ -77,7 +85,7 @@ const Home = () => {
                 </button>
               </EmptyState>
             ) : recipes.length === 0 ? (
-              <EmptyState title="עדיין אין מתכונים מומלצים" />
+              <NoRecipes />
             ) : (
               <RecipeGrid>
                 {recipes.map((recipe) => (
