@@ -4,6 +4,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import LoginPage from "./pages/Auth/LoginPage.jsx";
 import SignUpPage from "./pages/Auth/SignUpPage.jsx";
 import NavBar from "./pages/NavBar.jsx";
+import Footer from "./components/layout/Footer.jsx";
 import Home from "./pages/Home";
 import Recipes from "./pages/Recipe/ViewRecipes.jsx";
 import PersonalArea from "./pages/PersonalArea.jsx";
@@ -29,10 +30,11 @@ import EditRecipe from "./pages/Recipe/EditRecipe.jsx";
 export default function App() {
   return (
     <>
-      <Toaster />
+      <Toaster dir="rtl" position="top-center" richColors />
       <AuthProvider>
         <BrowserRouter>
           <NavBar />
+          <main className="min-h-[70vh]">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/Search" element={<Search />} />
@@ -62,17 +64,9 @@ export default function App() {
             <Route path="/productsIliked" element={<ProductsIliked />} />
             <Route path="/editRecipe/:recipeId" element={<EditRecipe />} />
           </Routes>
+          </main>
 
-          <div className="flex justify-center">
-            <p className=" font-mono">כל הזכויות שמורות © 2025 Food-Recipes</p>
-          </div>
-
-          <div className="flex justify-center">
-            <p className="">
-              {" "}
-              נבנה על ידי <strong className="text-blue-500"><a href="https://yc-dev.pages.dev/">Yakov Cohen</a></strong>
-            </p>
-          </div>
+          <Footer />
         </BrowserRouter>
       </AuthProvider>
     </>

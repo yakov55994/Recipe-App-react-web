@@ -1,12 +1,11 @@
-import React from "react";
-import RecipeCard from '../../components/RecipeCard.jsx'
-const FurDishes = () => {
-  return (
-    <div>
-      <h1 className="font-bold text-center text-3xl my-5 mt-32">המתכונים שלי</h1>
-      <RecipeCard mainCategory="Fur" subCategory="Dishes" />
-    </div>
-  );
-};
+import RecipeCard from "../../components/RecipeCard.jsx";
+import PageTitle from "../../components/layout/PageTitle.jsx";
+
+const FurDishes = () => (
+  <>
+    <PageTitle>מנות פרווה</PageTitle>
+    <RecipeCard mainCategory="Fur" subCategory="Dishes" />
+  </>
+);
 
 export default FurDishes;

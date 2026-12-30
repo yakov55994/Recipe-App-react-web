@@ -1,27 +1,27 @@
-import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from "react-router-dom";
 import RecipeCard from "../../components/RecipeCard.jsx";
+import PageTitle from "../../components/layout/PageTitle.jsx";
+import EmptyState from "../../components/EmptyState.jsx";
 
 const SearchResult = () => {
   const location = useLocation();
-  const { data } = location.state || {}; // קבלת הנתונים מה-location
-
-  // אם אין תוצאות
-  if (!data || data.length === 0) {
-    return (
-      <h1 className="text-center text-5xl text-amber-700 mt-64 font-bold"> 
-        מצטערים, אבל לא נמצאו מתכונים . . .
-      </h1>
-    );
-  }
+  const { data, query } = location.state || {}; // קבלת הנתונים מה-location
 
   return (
-    <div>
-      <h1 className='text-center text-5xl mb-6 mt-20 font-bold text-amber-700'>
-        הנה מה שמצאנו
-      </h1>
-      <RecipeCard initialRecipes={data} />
-    </div>
+    <>
+      <PageTitle>{query ? `תוצאות עבור "${query}"` : "תוצאות החיפוש"}</PageTitle>
+      {!data || data.length === 0 ? (
+        <div className="shell pb-20">
+          <EmptyState title="לא נמצאו מתכונים">
+            <Link to="/AllRecipes" className="btn btn-primary">
+              לכל המתכונים
+            </Link>
+          </EmptyState>
+        </div>
+      ) : (
+        <RecipeCard key={location.key} initialRecipes={data} />
+      )}
+    </>
   );
 };
 

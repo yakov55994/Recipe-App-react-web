@@ -1,15 +1,11 @@
-import React from "react";
 import RecipeCard from "../../components/RecipeCard.jsx";
+import PageTitle from "../../components/layout/PageTitle.jsx";
 
-const AllRecipes = () => {
-  return (
-    <div>
-      <h1 className="font-bold text-center text-3xl my-5 mt-7 mb-10">
-        כל המתכונים:
-      </h1>
-      <RecipeCard />
-    </div>
-  );
-};
+const AllRecipes = () => (
+  <>
+    <PageTitle>כל המתכונים</PageTitle>
+    <RecipeCard />
+  </>
+);
 
 export default AllRecipes;

@@ -1,217 +1,187 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { motion, useAnimation } from "framer-motion";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { API_SERVER_URL } from "../api/api.js";
 import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { Heart, Pencil, Trash2 } from "lucide-react";
 import Loader from "./Loader.jsx";
-import { FaHeart } from "react-icons/fa";
+import EmptyState from "./EmptyState.jsx";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+import RecipeTile, { RecipeGrid } from "./recipe/RecipeTile.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { SUB_CATEGORIES } from "../lib/recipeLabels.js";
+import { cn } from "../lib/utils.js";
 import { toast } from "sonner";
 
-const RecipeCard = ({ mainCategory, initialRecipes }) => {
-  const { user } = useAuth();
+const authHeaders = () => ({
+  Authorization: `Bearer ${localStorage.getItem("token")}`,
+});
 
-  const [filteredRecipes, setFilteredRecipes] = useState(initialRecipes || []);
+const RecipeCard = ({ mainCategory, subCategory = "", initialRecipes }) => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [recipes, setRecipes] = useState(initialRecipes || []);
   const [loading, setLoading] = useState(!initialRecipes);
-  const [userId, setUserId] = useState(null);
-  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [activeSub, setActiveSub] = useState(subCategory);
+  const [likedIds, setLikedIds] = useState([]);
   const [itemToDelete, setItemToDelete] = useState(null);
 
-  const navigate = useNavigate();
-  const { category } = useParams();
-  const heartControls = useAnimation();
-
-  useEffect(() => {
-    if (user) {
-      setUserId(user._id);
-    }
-  }, [user]);
-
   const fetchRecipes = useCallback(async () => {
-    if (!initialRecipes) {
-      try {
-        const response = await axios.get(`${API_SERVER_URL}/recipe/`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        const recipes = response.data;
-
-        const filtered = mainCategory
-          ? recipes.filter(
-              (recipe) => recipe.categories.mainCategory === mainCategory
-            )
-          : recipes;
-
-        setFilteredRecipes(filtered);
-      } catch (error) {
-        console.error("Error fetching recipes:", error.message);
-        toast.error("שגיאה בטעינת מתכונים. נסה שוב מאוחר יותר.");
-      } finally {
-        setLoading(false);
-      }
+    setLoading(true);
+    setFailed(false);
+    try {
+      const response = await axios.get(`${API_SERVER_URL}/recipe/`, {
+        headers: authHeaders(),
+      });
+      setRecipes(response.data);
+    } catch (error) {
+      console.error("Error fetching recipes:", error.message);
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-  }, [mainCategory, initialRecipes]);
+  }, []);
 
   useEffect(() => {
-    if (!initialRecipes) {
+    if (initialRecipes) {
+      setRecipes(initialRecipes);
+    } else {
       fetchRecipes();
     }
   }, [fetchRecipes, initialRecipes]);
 
-  const moveToDetails = useCallback(
-    (recipe) => {
-      navigate(`/RecipeDetails/${recipe._id}`);
-    },
-    [navigate, category]
+  const inCategory = useMemo(
+    () =>
+      mainCategory
+        ? recipes.filter((r) => r.categories?.mainCategory === mainCategory)
+        : recipes,
+    [recipes, mainCategory]
   );
 
-  const handleRecipeLike = useCallback(
-    async (recipe) => {
-      if (!userId) {
-        toast.info("צריך להתחבר כדי להוסיף לרשימה");
-        return;
-      }
+  const visible = activeSub
+    ? inCategory.filter((r) => r.categories?.subCategory === activeSub)
+    : inCategory;
 
-      heartControls.start({
-        scale: [1, 1.2, 1],
-        transition: { duration: 0.3 },
-      });
+  const handleRecipeLike = async (recipe) => {
+    if (!user?._id) {
+      toast.info("צריך להתחבר כדי להוסיף לרשימה");
+      return;
+    }
 
-      const requestData = {
-        userId: userId,
-        recipeId: recipe?._id,
-      };
+    try {
+      await axios.post(
+        `${API_SERVER_URL}/user/likeRecipe`,
+        { userId: user._id, recipeId: recipe._id },
+        { headers: authHeaders() }
+      );
+      setLikedIds((prev) => [...prev, recipe._id]);
+      toast.success("המתכון הוסף למועדפים בהצלחה!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "לא הצלחנו להוסיף למועדפים. נסו שוב.");
+      console.error(err);
+    }
+  };
 
-      try {
-        await axios.post(`${API_SERVER_URL}/user/likeRecipe`, requestData, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-        });
-        toast.success("המתכון הוסף למועדפים בהצלחה!");
-      } catch (err) {
-        toast.error(err.response.data.message);
-        console.error(err.response.data);
-      }
-    },
-    [userId, heartControls]
-  );
-
-  const deleteRecipe = async (recipeId) => {
-    if (!itemToDelete) return;
-
+  const deleteRecipe = async () => {
+    const recipeId = itemToDelete._id;
+    setItemToDelete(null);
     try {
       await axios.delete(`${API_SERVER_URL}/recipe/${recipeId}`);
       toast.success("המתכון נמחק בהצלחה!");
-      // Optionally remove the deleted recipe from the list
-      setFilteredRecipes((prev) =>
-        prev.filter((recipe) => recipe._id !== recipeId)
-      );
-      setShowDeleteConfirmation(false);
-      setItemToDelete(null);
+      setRecipes((prev) => prev.filter((recipe) => recipe._id !== recipeId));
     } catch (error) {
-      console.error(
-        "שגיאה במחיקת המתכון:",
-        error.response?.data || error.message
-      );
+      console.error("שגיאה במחיקת המתכון:", error.response?.data || error.message);
       toast.error(`שגיאה: ${error.response?.data?.message || error.message}`);
     }
   };
-  const openDeleteConfirmation = (recipe) => {
-    setItemToDelete(recipe);
-    setShowDeleteConfirmation(true);
-  }
-  
-  const editRecipe = (recipeId) => {
-    navigate(`/editRecipe/${recipeId}`);
-  };
 
-  if (loading) {
-    return <Loader isLoading={true} />;
-  }
+  if (loading) return <Loader />;
 
-  if (filteredRecipes.length === 0) {
+  if (failed) {
     return (
-      <h1 className="text-center text-xl font-bold text-red-700">
-        מצטערים, עדיין אין כאן מתכונים...
-      </h1>
+      <div className="shell pb-20">
+        <EmptyState title="לא הצלחנו לטעון את המתכונים">
+          <button type="button" onClick={fetchRecipes} className="btn btn-primary">
+            לנסות שוב
+          </button>
+        </EmptyState>
+      </div>
     );
   }
 
   return (
-    <div className="mb-24 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 px-4 sm:px-6 md:px-8">
-      {filteredRecipes.map((recipe) => (
-        <div
-          key={recipe._id}
-          className="relative max-w-sm bg-white border border-gray-200 rounded-lg shadow hover:shadow-lg transition-shadow duration-300"
-        >
-          <img
-            className="rounded-t-lg w-full h-48 object-cover cursor-pointer"
-            src={recipe.imageUrl}
-            alt={recipe.title}
-            onClick={() => moveToDetails(recipe)}
-          />
-          <div className="p-4">
-            <h5 className="mb-2 text-lg font-bold text-gray-800">
-              {recipe.title}
-            </h5>
-            <p className="text-gray-600 text-sm line-clamp-2 flex items-center justify-between">
-              {recipe.description}
-              <button
-                className="relative flex justify-center items-center text-gray-800"
-                onClick={() => handleRecipeLike(recipe)}
-              >
-                <motion.div animate={heartControls}>
-                  <FaHeart
-                    className="text-2xl cursor-pointer hover:text-red-500"
-                    size={30}
-                  />
-                </motion.div>
-              </button>
-            </p>
-            {user && user.role === "admin" && (
-              <div className="flex gap-3">
-                <button
-                onClick={() => openDeleteConfirmation(recipe  )}
-                className="cursor-pointer bg-red-500 text-yellow-300 font-bold p-1 h-18 w-12 rounded-4xl mt-4 hover:bg-red-800"
-                >
-                  מחק 🗑️
-                </button>
-                <button
-                  onClick={() => editRecipe(recipe._id)}
-                  className="cursor-pointer bg-green-600 text-black font-bold p-1 h-18 w-12 rounded-4xl mt-4 hover:bg-green-800"
-                >
-                  ערוך ✏️
-                </button>
-              </div>
+    <div className="shell pb-20">
+      <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="סינון לפי סוג מנה">
+        {[["", "הכול"], ...Object.entries(SUB_CATEGORIES)].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={activeSub === key}
+            onClick={() => setActiveSub(key)}
+            className={cn(
+              "btn px-4",
+              activeSub === key ? "btn-yolk border border-yolk" : "btn-plain"
             )}
-          </div>
-        </div>
-      ))}
-      {showDeleteConfirmation && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white p-6 rounded-md shadow-lg w-80 rtl">
-            <h3 className="text-lg font-bold text-center">
-              האם אתה בטוח שברצונך להסיר את המוצר מהמועדפים?
-            </h3>
-            <div className="flex justify-center gap-4 mt-4">
-              <button
-                onClick={() => deleteRecipe(itemToDelete._id)}
-                className="bg-red-500 text-white px-4 py-2 rounded-md cursor-pointer hover:bg-red-700"
-              >
-                כן
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirmation(false)}
-                className="bg-gray-300 text-black px-4 py-2 rounded-md cursor-pointer hover:bg-black hover:text-white"
-              >
-                לא
-              </button>
-            </div>
-          </div>
-        </div>
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {visible.length === 0 ? (
+        <EmptyState title="עדיין אין כאן מתכונים" />
+      ) : (
+        <RecipeGrid>
+          {visible.map((recipe) => {
+            const isLiked = likedIds.includes(recipe._id);
+            return (
+              <RecipeTile
+                key={recipe._id}
+                recipe={recipe}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => handleRecipeLike(recipe)}
+                    aria-label={`הוספת ${recipe.title} למועדפים`}
+                    className="flex size-11 items-center justify-center rounded-full bg-white shadow-md transition-colors hover:text-meat"
+                  >
+                    <Heart size={22} className={cn(isLiked && "fill-meat text-meat")} />
+                  </button>
+                }
+                footer={
+                  user?.role === "admin" && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/editRecipe/${recipe._id}`)}
+                        className="btn btn-plain flex-1"
+                      >
+                        <Pencil size={18} aria-hidden="true" /> עריכה
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItemToDelete(recipe)}
+                        className="btn btn-plain flex-1 text-meat"
+                      >
+                        <Trash2 size={18} aria-hidden="true" /> מחיקה
+                      </button>
+                    </div>
+                  )
+                }
+              />
+            );
+          })}
+        </RecipeGrid>
+      )}
+
+      {itemToDelete && (
+        <ConfirmDialog
+          title={`למחוק את המתכון "${itemToDelete.title}"?`}
+          confirmLabel="מחיקה"
+          onConfirm={deleteRecipe}
+          onCancel={() => setItemToDelete(null)}
+        />
       )}
     </div>
   );

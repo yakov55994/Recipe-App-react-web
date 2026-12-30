@@ -1,11 +1,11 @@
-import RecipeCard from '../../components/RecipeCard.jsx';
-export default function ViewRecipes() {
-    return (
-        <>
+import RecipeCard from "../../components/RecipeCard.jsx";
+import PageTitle from "../../components/layout/PageTitle.jsx";
 
-            <RecipeCard />
+const ViewRecipes = () => (
+  <>
+    <PageTitle>כל המתכונים</PageTitle>
+    <RecipeCard />
+  </>
+);
 
-
-        </>
-    )
-}
+export default ViewRecipes;
