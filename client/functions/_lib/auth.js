@@ -8,10 +8,18 @@ const toBase64Url = (bytes) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
-const fromBase64Url = (text) =>
+export const fromBase64Url = (text) =>
   Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
     c.charCodeAt(0)
   );
+
+export const decodeJwtPart = (part) => JSON.parse(new TextDecoder().decode(fromBase64Url(part)));
+
+// לקישור לאיפוס סיסמה. במסד נשמר רק הגיבוב, כך שהמסד לבדו לא מספיק כדי להיכנס
+export const newResetToken = () => toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+
+export const hashResetToken = async (token) =>
+  toBase64Url(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
 
 const derive = async (password, salt, iterations) => {
   const key = await crypto.subtle.importKey(
@@ -37,6 +45,8 @@ export const hashPassword = async (password) => {
 };
 
 export const verifyPassword = async (password, stored) => {
+  // למי שנרשם עם Google אין סיסמה
+  if (!stored) return false;
   const [, iterations, salt, hash] = stored.split("$");
   const expected = fromBase64Url(hash);
   const actual = await derive(password, fromBase64Url(salt), Number(iterations));
@@ -60,7 +70,7 @@ export const createToken = async (user, secret) => {
   const now = Math.floor(Date.now() / 1000);
   const body = [
     { alg: "HS256", typ: "JWT" },
-    { _id: user.id, iat: now, exp: now + TOKEN_SECONDS },
+    { _id: user.id, v: user.token_version ?? 0, iat: now, exp: now + TOKEN_SECONDS },
   ]
     .map((part) => toBase64Url(encoder.encode(JSON.stringify(part))))
     .join(".");
@@ -68,7 +78,7 @@ export const createToken = async (user, secret) => {
   return `${body}.${toBase64Url(signature)}`;
 };
 
-// מחזיר את מזהה המשתמש, או null אם אין כניסה בתוקף
+// מחזיר את פרטי הכניסה, או null אם אין כניסה בתוקף
 export const readToken = async (request, secret) => {
   const [header, payload, signature] = (request.headers.get("Authorization") ?? "")
     .replace(/^Bearer /, "")
@@ -83,8 +93,8 @@ export const readToken = async (request, secret) => {
       encoder.encode(`${header}.${payload}`)
     );
     if (!valid) return null;
-    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(payload)));
-    return claims.exp > Date.now() / 1000 ? claims._id : null;
+    const claims = decodeJwtPart(payload);
+    return claims.exp > Date.now() / 1000 ? claims : null;
   } catch {
     return null;
   }

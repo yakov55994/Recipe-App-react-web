@@ -10,6 +10,8 @@ import Loader from "./components/Loader.jsx";
 // כל עמוד נטען רק כשנכנסים אליו
 const LoginPage = lazy(() => import("./pages/Auth/LoginPage.jsx"));
 const SignUpPage = lazy(() => import("./pages/Auth/SignUpPage.jsx"));
+const ForgotPasswordPage = lazy(() => import("./pages/Auth/ForgotPasswordPage.jsx"));
+const ResetPasswordPage = lazy(() => import("./pages/Auth/ResetPasswordPage.jsx"));
 const Recipes = lazy(() => import("./pages/Recipe/ViewRecipes.jsx"));
 const PersonalArea = lazy(() => import("./pages/PersonalArea.jsx"));
 const CreateRecipe = lazy(() => import("./pages/Recipe/CreateRecipe.jsx"));
@@ -45,6 +47,8 @@ export default function App() {
             <Route path="/Search" element={<Search />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignUpPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/PersonalArea" element={<PersonalArea />} />
             <Route path="/AllDairy" element={<AllDairy />} />
             <Route path="/AllFur" element={<AllFur />} />

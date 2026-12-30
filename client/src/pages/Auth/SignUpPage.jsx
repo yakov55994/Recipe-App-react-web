@@ -5,6 +5,7 @@ import axios from "axios";
 import { API_SERVER_URL } from "../../api/api.js";
 import { toast } from "sonner";
 import AuthLayout from "../../components/layout/AuthLayout.jsx";
+import GoogleButton from "../../components/GoogleButton.jsx";
 
 const SignUpPage = () => {
   const [email, setEmail] = useState("");
@@ -117,6 +118,7 @@ const SignUpPage = () => {
           הרשמה
         </button>
       </form>
+      <GoogleButton />
       <p className="mt-6">
         יש לך חשבון?{" "}
         <Link to="/login" className="font-semibold text-dairy underline">
