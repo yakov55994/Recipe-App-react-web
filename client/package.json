@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite ",
+    "dev:db": "npx wrangler d1 execute DB --local --file db/schema.sql",
+    "dev:api": "npx wrangler pages dev dist --port 8788",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -13,6 +15,7 @@
     "@radix-ui/react-accordion": "^1.2.3",
     "@tailwindcss/vite": "^4.0.14",
     "axios": "^1.8.3",
+    "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "framer-motion": "^12.5.0",
     "init": "^0.1.2",

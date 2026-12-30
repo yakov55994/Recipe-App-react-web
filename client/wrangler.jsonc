@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "recipe-app-react-web",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "recipe-app",
+      "database_id": "d9a7823a-4046-4058-b877-8fa6680c4dac",
+      "preview_database_id": "DB"
+    }
+  ]
+  // JWT_SECRET מוגדר כסוד בקלאודפלייר. מקומית הוא נכתב ב-client/.dev.vars
+}
